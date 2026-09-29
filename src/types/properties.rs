@@ -876,7 +876,7 @@ impl Temperatures {
 
 	/// Returns the maximum temperature of the celestial object in °C.
 	pub fn maximum( &self ) -> Temperature {
-		self.minimum
+		self.maximum
 	}
 
 	/// Returns a temperature with linear interpolation between the minimum and medium temperature if `s` is negative or linear interpolation between medium and maximum temperature if `s` is positive.
@@ -896,6 +896,28 @@ impl Temperatures {
 		};
 
 		Ok( res )
+	}
+
+	/// Returns a LaTeX-command printing the temperatures with the unit Kelvin.
+	#[cfg( feature = "tex" )]
+	pub fn to_latex_kelvin( &self ) -> String {
+		format!(
+			r"\qtyrange{{{:.0}}}{{{:.0}}}{{\kelvin}} ({})",
+			self.minimum().celsius(),
+			self.maximum().celsius(),
+			self.medium().to_latex_celsius()
+		)
+	}
+
+	/// Returns a LaTeX-command printing the temperatures with the unit °C.
+	#[cfg( feature = "tex" )]
+	pub fn to_latex_celsius( &self ) -> String {
+		format!(
+			r"\qtyrange{{{:.0}}}{{{:.0}}}{{\degreeCelsius}} ({})",
+			self.minimum().celsius(),
+			self.maximum().celsius(),
+			self.medium().to_latex_celsius()
+		)
 	}
 }
 

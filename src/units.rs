@@ -531,13 +531,13 @@ impl Temperature {
 	/// Returns a LaTeX-command printing the temperature with the unit Kelvin.
 	#[cfg( feature = "tex" )]
 	pub fn to_latex_kelvin( &self ) -> String {
-		format!( "\\qty{{{}}}{{\\kelvin}}", self.kelvin() )
+		format!( "\\qty{{{:.1}}}{{\\kelvin}}", self.kelvin() )
 	}
 
 	/// Returns a LaTeX-command printing the temperature with the unit °C.
 	#[cfg( feature = "tex" )]
 	pub fn to_latex_celsius( &self ) -> String {
-		format!( "\\qty{{{}}}{{\\degreeCelsius}}", self.celsius() )
+		format!( "\\qty{{{:.1}}}{{\\degreeCelsius}}", self.celsius() )
 	}
 }
 
