@@ -10,7 +10,22 @@
 use std::iter::Sum;
 use std::ops::{Add, Sub, Mul, Div};
 
+use thiserror::Error;
+
 use crate::calc;
+
+
+
+
+//=============================================================================
+// Errors
+
+
+#[derive( Error, Debug )]
+pub enum TemperatureError {
+	#[error( "Temperature cannot be ever lower than 0 K" )]
+	TempTooLow,
+}
 
 
 
@@ -455,13 +470,25 @@ impl Temperature {
 	pub const ZERO: Self = Self( 0.0 );
 
 	/// Creates a new `Temperature` from `val` in °C.
-	pub fn from_celsius( val: f32 ) -> Self {
-		Self( val + Self::OFFSET_CELSIUS )
+	///
+	/// If the temperature would be lower than 0 K, this returns an error.
+	pub fn from_celsius( val: f32 ) -> Result<Self, TemperatureError> {
+		if val < -Self::OFFSET_CELSIUS {
+			return Err( TemperatureError::TempTooLow );
+		}
+
+		Ok( Self( val + Self::OFFSET_CELSIUS ) )
 	}
 
 	/// Creates a new `Temperature` from `val` in Kelvin.
-	pub fn from_kelvin( val: f32 ) -> Self {
-		Self( val )
+	///
+	/// If the temperature would be lower than 0 K, this returns an error.
+	pub fn from_kelvin( val: f32 ) -> Result<Self, TemperatureError> {
+		if val < 0.0 {
+			return Err( TemperatureError::TempTooLow );
+		}
+
+		Ok( Self( val ) )
 	}
 
 	/// Returns the temperature in Kelvin.
@@ -496,10 +523,13 @@ mod tests {
 
 	#[test]
 	fn test_temp_units() {
-		assert_eq!( Temperature::from_celsius( 0.0 ), Temperature::from_kelvin( 273.15 ) );
-		assert_eq!( Temperature::from_celsius( 100.0 ), Temperature::from_kelvin( 373.15 ) );
-		assert_eq!( Temperature::from_celsius( 21.0 ), Temperature::from_kelvin( 294.15 ) );
-		assert_eq!( Temperature::from_kelvin( 0.0 ), Temperature::from_celsius( -273.15 ) );
-		assert_eq!( Temperature::from_kelvin( 100.0 ), Temperature::from_celsius( -173.15 ) );
+		assert!( Temperature::from_kelvin( -1.0 ).is_err() );
+		assert!( Temperature::from_celsius( -273.16 ).is_err() );
+
+		assert_eq!( Temperature::from_celsius( 0.0 ).unwrap(), Temperature::from_kelvin( 273.15 ).unwrap() );
+		assert_eq!( Temperature::from_celsius( 100.0 ).unwrap(), Temperature::from_kelvin( 373.15 ).unwrap() );
+		assert_eq!( Temperature::from_celsius( 21.0 ).unwrap(), Temperature::from_kelvin( 294.15 ).unwrap() );
+		assert_eq!( Temperature::from_kelvin( 0.0 ).unwrap(), Temperature::from_celsius( -273.15 ).unwrap() );
+		assert_eq!( Temperature::from_kelvin( 100.0 ).unwrap(), Temperature::from_celsius( -173.15 ).unwrap() );
 	}
 }

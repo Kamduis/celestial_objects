@@ -21,7 +21,7 @@ use serde::de::{SeqAccess, Visitor};
 use thiserror::Error;
 #[cfg( feature = "i18n" )] use unic_langid::LanguageIdentifier;
 
-use crate::units::{Length, Temperature};
+use crate::units::{Length, Temperature, TemperatureError};
 #[cfg( feature = "tex" )] use crate::traits::Latex;
 #[cfg( feature = "i18n" )] use crate::traits::Locale;
 #[cfg( all( feature = "i18n", feature = "tex" ) )] use crate::traits::LocaleLatex;
@@ -839,21 +839,29 @@ pub struct Temperatures {
 
 impl Temperatures {
 	/// Creates a new `Temperatures` from an array of numbers with the unit °C with order [ minimum, medium, maximum ].
-	pub fn from_celsius( arr: [f32; 3] ) -> Temperatures {
-		Self {
-			minimum: Temperature::from_celsius( arr[0] ),
-			medium: Temperature::from_celsius( arr[1] ),
-			maximum: Temperature::from_celsius( arr[2] ),
-		}
+	///
+	/// If any temperature would be lower than 0 K, this returns an error.
+	pub fn from_celsius( arr: [f32; 3] ) -> Result<Self, TemperatureError> {
+		let res = Self {
+			minimum: Temperature::from_celsius( arr[0] )?,
+			medium: Temperature::from_celsius( arr[1] )?,
+			maximum: Temperature::from_celsius( arr[2] )?,
+		};
+
+		Ok( res )
 	}
 
 	/// Creates a new `Temperatures` from an array of numbers with the unit Kelvin with order [ minimum, medium, maximum ].
-	pub fn from_kelvin( arr: [f32; 3] ) -> Temperatures {
-		Self {
-			minimum: Temperature::from_kelvin( arr[0] ),
-			medium: Temperature::from_kelvin( arr[1] ),
-			maximum: Temperature::from_kelvin( arr[2] ),
-		}
+	///
+	/// If any temperature would be lower than 0 K, this returns an error.
+	pub fn from_kelvin( arr: [f32; 3] ) -> Result<Self, TemperatureError> {
+		let res = Self {
+			minimum: Temperature::from_kelvin( arr[0] )?,
+			medium: Temperature::from_kelvin( arr[1] )?,
+			maximum: Temperature::from_kelvin( arr[2] )?,
+		};
+
+		Ok( res )
 	}
 
 	/// Returns the minimum temperature of the celestial object in °C.
@@ -908,9 +916,12 @@ impl<'de> Deserialize<'de> for Temperatures {
 				let maximum = seq.next_element()?
 					.ok_or_else( || serde::de::Error::invalid_length( 2, &self ) )?;
 				Ok( Self::Value {
-					minimum: Temperature::from_celsius( minimum ),
-					medium: Temperature::from_celsius( medium ),
-					maximum: Temperature::from_celsius( maximum ),
+					minimum: Temperature::from_celsius( minimum )
+						.map_err( serde::de::Error::custom )?,
+					medium: Temperature::from_celsius( medium )
+						.map_err( serde::de::Error::custom )?,
+					maximum: Temperature::from_celsius( maximum )
+						.map_err( serde::de::Error::custom )?,
 				} )
 			}
 		}
@@ -1371,6 +1382,6 @@ mod tests {
 
 	#[test]
 	fn test_temperatures() {
-		assert_eq!( Temperatures::from_celsius( [ -273.15, 0.0, 273.15 ] ), Temperatures::from_kelvin( [ 0.0, 273.15, 546.3 ] ) );
+		assert_eq!( Temperatures::from_celsius( [ -273.15, 0.0, 273.15 ] ).unwrap(), Temperatures::from_kelvin( [ 0.0, 273.15, 546.3 ] ).unwrap() );
 	}
 }
