@@ -500,6 +500,72 @@ impl Temperature {
 	pub fn celsius( &self ) -> f32 {
 		self.0 - Self::OFFSET_CELSIUS
 	}
+
+	/// Returns the temperature difference from self to `temp_2` as temperature points.
+	pub fn difference( &self, temp_2: Self ) -> f32 {
+		self.0 - temp_2.0
+	}
+
+	/// Returns a temperature with linear interpolation between `self` and `temp_2` at position `s`.
+	///
+	/// * `s` = 0 -> `self`
+	/// * `s` = 1.0 -> `temp_2`
+	///
+	/// # Arguments
+	/// * `s` The point of interpolation.
+	///
+	/// # Returns
+	/// The interpolated temperature.
+	pub fn lerp( &self, temp_2: Self, s: f32 ) -> Result<Temperature, TemperatureError> {
+		if s == 0.0 {
+			return Ok( self.clone() );
+		} else if s == 1.0 {
+			return Ok( temp_2 );
+		}
+
+		let res = s * temp_2.difference( self.clone() ) + self.0;
+
+		Ok( Self::from_kelvin( res )? )
+	}
+}
+
+/// Addition of temperatures is not supported. This represents the addition of temperature points to an existing temperature.
+///
+/// **Note:** Temperatures cannot be lower than 0 K. Any addition of negative temperature points that would result in a temperaturee of negative Kelvin will saturate to 0.0 K.
+///
+/// * 15.0 K + 5.0 = 20.0 K
+/// * 32.0°C + 5.0 = 37.0°C
+///
+/// * 15.0 K + 32°C 🗲
+/// * 15.0°C + 32°C 🗲
+impl Add<f32> for Temperature {
+	type Output = Self;
+
+	fn add( self, rhs: f32 ) -> Self {
+		Self( self.0 + rhs )
+	}
+}
+
+/// Subtraction of temperatures is not supported. This represents the subtraction of temperature points to an existing temperature.
+///
+/// **Note:** Temperatures cannot be lower than 0 K. Any subtraction of temperature points that would result in a temperaturee of negative Kelvin will saturate to 0.0 K.
+///
+/// * 15.0 K - 5.0 = 20.0 K
+/// * 32.0°C - 5.0 = 27.0°C
+///
+/// * 15.0 K - 32°C 🗲
+/// * 15.0°C - 32°C 🗲
+impl Sub<f32> for Temperature {
+	type Output = Self;
+
+	fn sub( self, rhs: f32 ) -> Self {
+		let res = self.0 - rhs;
+		if res < 0.0 {
+			Self::ZERO
+		} else {
+			Self( res )
+		}
+	}
 }
 
 
@@ -531,5 +597,47 @@ mod tests {
 		assert_eq!( Temperature::from_celsius( 21.0 ).unwrap(), Temperature::from_kelvin( 294.15 ).unwrap() );
 		assert_eq!( Temperature::from_kelvin( 0.0 ).unwrap(), Temperature::from_celsius( -273.15 ).unwrap() );
 		assert_eq!( Temperature::from_kelvin( 100.0 ).unwrap(), Temperature::from_celsius( -173.15 ).unwrap() );
+	}
+
+	#[test]
+	fn test_temp_differences() {
+		assert_eq!( Temperature::from_celsius( 0.0 ).unwrap().difference( Temperature::from_kelvin( 273.15 ).unwrap() ), 0.0 );
+		assert_eq!( Temperature::from_celsius( 200.0 ).unwrap().difference( Temperature::from_celsius( 100.0 ).unwrap() ), 100.0 );
+		assert_eq!( Temperature::from_celsius( 100.0 ).unwrap().difference( Temperature::from_celsius( 200.0 ).unwrap() ), -100.0 );
+	}
+
+	#[test]
+	fn test_temp_lerp() {
+		assert_eq!(
+			Temperature::from_celsius( 0.0 ).unwrap()
+				.lerp( Temperature::from_celsius( 100.0 ).unwrap(), 0.0 ).unwrap(),
+			Temperature::from_celsius( 0.0 ).unwrap()
+		);
+		assert_eq!(
+			Temperature::from_celsius( 0.0 ).unwrap()
+				.lerp( Temperature::from_celsius( 100.0 ).unwrap(), 1.0 ).unwrap(),
+			Temperature::from_celsius( 100.0 ).unwrap()
+		);
+		assert_eq!(
+			Temperature::from_celsius( 0.0 ).unwrap()
+				.lerp( Temperature::from_celsius( 100.0 ).unwrap(), 0.5 ).unwrap(),
+			Temperature::from_celsius( 50.0 ).unwrap()
+		);
+		assert_eq!(
+			Temperature::from_celsius( 0.0 ).unwrap()
+				.lerp( Temperature::from_celsius( 100.0 ).unwrap(), 2.0 ).unwrap(),
+			Temperature::from_celsius( 200.0 ).unwrap()
+		);
+		assert_eq!(
+			Temperature::from_celsius( 0.0 ).unwrap()
+				.lerp( Temperature::from_celsius( 100.0 ).unwrap(), -1.0 ).unwrap(),
+			Temperature::from_celsius( -100.0 ).unwrap()
+		);
+
+		assert_eq!( Temperature::from_kelvin( 0.0 ).unwrap().lerp( Temperature::from_kelvin( 100.0 ).unwrap(), 0.0 ).unwrap(), Temperature::from_kelvin( 0.0 ).unwrap() );
+		assert_eq!( Temperature::from_kelvin( 0.0 ).unwrap().lerp( Temperature::from_kelvin( 100.0 ).unwrap(), 1.0 ).unwrap(), Temperature::from_kelvin( 100.0 ).unwrap() );
+		assert_eq!( Temperature::from_kelvin( 0.0 ).unwrap().lerp( Temperature::from_kelvin( 100.0 ).unwrap(), 0.5 ).unwrap(), Temperature::from_kelvin( 50.0 ).unwrap() );
+		assert_eq!( Temperature::from_kelvin( 0.0 ).unwrap().lerp( Temperature::from_kelvin( 100.0 ).unwrap(), 2.0 ).unwrap(), Temperature::from_kelvin( 200.0 ).unwrap() );
+		assert!( Temperature::from_kelvin( 0.0 ).unwrap().lerp( Temperature::from_kelvin( 100.0 ).unwrap(), -1.0 ).is_err() );
 	}
 }

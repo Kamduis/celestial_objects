@@ -878,6 +878,25 @@ impl Temperatures {
 	pub fn maximum( &self ) -> Temperature {
 		self.minimum
 	}
+
+	/// Returns a temperature with linear interpolation between the minimum and medium temperature if `s` is negative or linear interpolation between medium and maximum temperature if `s` is positive.
+	///
+	/// # Arguments
+	/// * `s` The point of interpolation.
+	///
+	/// # Returns
+	/// The interpolated temperature.
+	pub fn lerp( &self, s: f32 ) -> Result<Temperature, TemperatureError> {
+		let res = if s.is_sign_positive() {
+			self.medium.lerp( self.maximum, s )?
+		} else if s.is_sign_negative() {
+			self.minimum.lerp( self.medium, 1.0 + s )?
+		} else {
+			self.medium
+		};
+
+		Ok( res )
+	}
 }
 
 /// Creates a `Temperatures` from an array of `Temperature`s with order [ minimum, medium, maximum ].
@@ -1383,5 +1402,50 @@ mod tests {
 	#[test]
 	fn test_temperatures() {
 		assert_eq!( Temperatures::from_celsius( [ -273.15, 0.0, 273.15 ] ).unwrap(), Temperatures::from_kelvin( [ 0.0, 273.15, 546.3 ] ).unwrap() );
+	}
+
+	#[test]
+	fn test_temperatures_lerp() {
+		assert_eq!(
+			Temperatures::from_celsius( [ -273.15, 0.0, 273.15 ] ).unwrap().lerp( 0.0 ).unwrap(),
+			Temperature::from_celsius( 0.0 ).unwrap()
+		);
+		assert_eq!(
+			Temperatures::from_celsius( [ -273.15, 0.0, 273.15 ] ).unwrap().lerp( 1.0 ).unwrap(),
+			Temperature::from_celsius( 273.15 ).unwrap()
+		);
+		assert_eq!(
+			Temperatures::from_celsius( [ -273.15, 0.0, 273.15 ] ).unwrap().lerp( -1.0 ).unwrap(),
+			Temperature::from_celsius( -273.15 ).unwrap()
+		);
+		assert_eq!(
+			Temperatures::from_celsius( [ -273.15, 0.0, 273.15 ] ).unwrap().lerp( 0.5 ).unwrap(),
+			Temperature::from_celsius( 136.575 ).unwrap()
+		);
+		assert_eq!(
+			Temperatures::from_celsius( [ -273.15, 0.0, 273.15 ] ).unwrap().lerp( -0.5 ).unwrap(),
+			Temperature::from_celsius( -136.575 ).unwrap()
+		);
+
+		assert_eq!(
+			Temperatures::from_kelvin( [ 50.0, 100.0, 1000.0 ] ).unwrap().lerp( 0.0 ).unwrap(),
+			Temperature::from_kelvin( 100.0 ).unwrap()
+		);
+		assert_eq!(
+			Temperatures::from_kelvin( [ 50.0, 100.0, 1000.0 ] ).unwrap().lerp( 1.0 ).unwrap(),
+			Temperature::from_kelvin( 1000.0 ).unwrap()
+		);
+		assert_eq!(
+			Temperatures::from_kelvin( [ 50.0, 100.0, 1000.0 ] ).unwrap().lerp( -1.0 ).unwrap(),
+			Temperature::from_kelvin( 50.0 ).unwrap()
+		);
+		assert_eq!(
+			Temperatures::from_kelvin( [ 50.0, 100.0, 1000.0 ] ).unwrap().lerp( 0.5 ).unwrap(),
+			Temperature::from_kelvin( 550.0 ).unwrap()
+		);
+		assert_eq!(
+			Temperatures::from_kelvin( [ 50.0, 100.0, 1000.0 ] ).unwrap().lerp( -0.5 ).unwrap(),
+			Temperature::from_kelvin( 75.0 ).unwrap()
+		);
 	}
 }
