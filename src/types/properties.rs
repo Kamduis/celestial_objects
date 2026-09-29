@@ -830,7 +830,7 @@ impl Locale for Property {
 
 
 /// The worlds surface temperatures.
-#[derive( Clone, PartialEq, Default, Debug )]
+#[derive( Clone, Copy, PartialEq, Default, Debug )]
 pub struct Temperatures {
 	minimum: Temperature,
 	medium: Temperature,
