@@ -527,6 +527,18 @@ impl Temperature {
 
 		Ok( Self::from_kelvin( res )? )
 	}
+
+	/// Returns a LaTeX-command printing the temperature with the unit Kelvin.
+	#[cfg( feature = "tex" )]
+	pub fn to_latex_kelvin( &self ) -> String {
+		format!( "\\qty{{{}}}{{\\kelvin}}", self.kelvin() )
+	}
+
+	/// Returns a LaTeX-command printing the temperature with the unit °C.
+	#[cfg( feature = "tex" )]
+	pub fn to_latex_celsius( &self ) -> String {
+		format!( "\\qty{{{}}}{{\\degreeCelsius}}", self.celsius() )
+	}
 }
 
 /// Addition of temperatures is not supported. This represents the addition of temperature points to an existing temperature.

@@ -32,7 +32,7 @@ pub use crate::types::{StarColor, CelestialSystem, CelestialBody, BodyType, Spec
 pub use crate::types::objects::{GravitationalCenter, Star, Trabant, Ring};
 pub use crate::types::properties::{MilitaryPresence, Presence, Network, Plexus, LocalizedText};
 pub use crate::types::CelestialSystemError;
-pub use crate::units::{Length, Mass};
+pub use crate::units::{Length, Mass, Temperature, TemperatureError};
 #[cfg( feature = "travel" )] pub use crate::units::Acceleration;
 
 
