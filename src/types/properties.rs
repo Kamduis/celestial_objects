@@ -15,12 +15,13 @@ use std::sync::LazyLock;
 
 #[cfg( feature = "i18n" )] use fluent_templates::Loader;
 use regex::Regex;
+use serde::ser::SerializeTuple;
 use serde::{Serialize, Serializer, Deserialize, Deserializer};
-use serde::de::Visitor;
+use serde::de::{SeqAccess, Visitor};
 use thiserror::Error;
 #[cfg( feature = "i18n" )] use unic_langid::LanguageIdentifier;
 
-use crate::units::Length;
+use crate::units::{Length, Temperature};
 #[cfg( feature = "tex" )] use crate::traits::Latex;
 #[cfg( feature = "i18n" )] use crate::traits::Locale;
 #[cfg( all( feature = "i18n", feature = "tex" ) )] use crate::traits::LocaleLatex;
@@ -828,6 +829,109 @@ impl Locale for Property {
 }
 
 
+/// The worlds surface temperatures.
+#[derive( Clone, PartialEq, Default, Debug )]
+pub struct Temperatures {
+	minimum: Temperature,
+	medium: Temperature,
+	maximum: Temperature,
+}
+
+impl Temperatures {
+	/// Creates a new `Temperatures` from an array of numbers with the unit °C with order [ minimum, medium, maximum ].
+	pub fn from_celsius( arr: [f32; 3] ) -> Temperatures {
+		Self {
+			minimum: Temperature::from_celsius( arr[0] ),
+			medium: Temperature::from_celsius( arr[1] ),
+			maximum: Temperature::from_celsius( arr[2] ),
+		}
+	}
+
+	/// Creates a new `Temperatures` from an array of numbers with the unit Kelvin with order [ minimum, medium, maximum ].
+	pub fn from_kelvin( arr: [f32; 3] ) -> Temperatures {
+		Self {
+			minimum: Temperature::from_kelvin( arr[0] ),
+			medium: Temperature::from_kelvin( arr[1] ),
+			maximum: Temperature::from_kelvin( arr[2] ),
+		}
+	}
+
+	/// Returns the minimum temperature of the celestial object in °C.
+	pub fn minimum( &self ) -> Temperature {
+		self.minimum
+	}
+
+	/// Returns the medium temperature of the celestial object in °C.
+	pub fn medium( &self ) -> Temperature {
+		self.medium
+	}
+
+	/// Returns the maximum temperature of the celestial object in °C.
+	pub fn maximum( &self ) -> Temperature {
+		self.minimum
+	}
+}
+
+/// Creates a `Temperatures` from an array of `Temperature`s with order [ minimum, medium, maximum ].
+impl From<[Temperature; 3]> for Temperatures {
+	fn from( arr: [Temperature; 3] ) -> Self {
+		Self {
+			minimum: arr[0],
+			medium: arr[1],
+			maximum: arr[2],
+		}
+	}
+}
+
+impl<'de> Deserialize<'de> for Temperatures {
+	fn deserialize<D>( deserializer: D ) -> Result<Self, D::Error>
+	where
+		D: Deserializer<'de>,
+	{
+		struct TemperaturesVisitor;
+
+		impl<'de> Visitor<'de> for TemperaturesVisitor {
+			type Value = Temperatures;
+
+			fn expecting( &self, formatter: &mut fmt::Formatter ) -> fmt::Result {
+				formatter.write_str("a sequence")
+			}
+
+			fn visit_seq<A>( self, mut seq: A ) -> Result<Self::Value, A::Error>
+			where
+				A: SeqAccess<'de>,
+			{
+				let minimum = seq.next_element()?
+					.ok_or_else( || serde::de::Error::invalid_length( 0, &self ) )?;
+				let medium = seq.next_element()?
+					.ok_or_else( || serde::de::Error::invalid_length( 1, &self ) )?;
+				let maximum = seq.next_element()?
+					.ok_or_else( || serde::de::Error::invalid_length( 2, &self ) )?;
+				Ok( Self::Value {
+					minimum: Temperature::from_celsius( minimum ),
+					medium: Temperature::from_celsius( medium ),
+					maximum: Temperature::from_celsius( maximum ),
+				} )
+			}
+		}
+
+		deserializer.deserialize_tuple( 3, TemperaturesVisitor )
+	}
+}
+
+impl Serialize for Temperatures {
+	fn serialize<S>( &self, serializer: S ) -> Result<S::Ok, S::Error>
+		where S: Serializer
+	{
+		let mut res = serializer.serialize_tuple( 3 )?;
+		res.serialize_element( &self.minimum.celsius() )?;
+		res.serialize_element( &self.medium.celsius() )?;
+		res.serialize_element( &self.maximum.celsius() )?;
+		res.end()
+	}
+}
+
+
 /// The composition of an atmosphere.
 #[derive( Serialize, Deserialize, Clone, PartialEq, Debug )]
 pub struct Atmosphere {
@@ -1263,5 +1367,10 @@ mod tests {
 		let text = LocalizedText::new( "Fallback Text" )
 			.add_language( langid!( "de-DE" ), "Ausweichtext" );
 		assert_eq!( text.to_string_locale( &langid!( "de-DE" ) ), "Ausweichtext".to_string() );
+	}
+
+	#[test]
+	fn test_temperatures() {
+		assert_eq!( Temperatures::from_celsius( [ -273.15, 0.0, 273.15 ] ), Temperatures::from_kelvin( [ 0.0, 273.15, 546.3 ] ) );
 	}
 }

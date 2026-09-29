@@ -443,6 +443,39 @@ impl Div<f64> for Acceleration {
 }
 
 
+/// Represents a temperature. The inner value is in Kelvin.
+#[derive( Clone, Copy, PartialEq, Default, Debug )]
+pub struct Temperature ( f32 );
+
+impl Temperature {
+	/// The offset between °C and Kelvin.
+	const OFFSET_CELSIUS: f32 = 273.15;
+
+	/// A `Temperature` of 0 K.
+	pub const ZERO: Self = Self( 0.0 );
+
+	/// Creates a new `Temperature` from `val` in °C.
+	pub fn from_celsius( val: f32 ) -> Self {
+		Self( val + Self::OFFSET_CELSIUS )
+	}
+
+	/// Creates a new `Temperature` from `val` in Kelvin.
+	pub fn from_kelvin( val: f32 ) -> Self {
+		Self( val )
+	}
+
+	/// Returns the temperature in Kelvin.
+	pub fn kelvin( &self ) -> f32 {
+		self.0
+	}
+
+	/// Returns the temperature in °C.
+	pub fn celsius( &self ) -> f32 {
+		self.0 - Self::OFFSET_CELSIUS
+	}
+}
+
+
 
 
 //=============================================================================
@@ -459,5 +492,14 @@ mod tests {
 		assert_eq!( superscript( 11 ), "¹¹" );
 		assert_eq!( superscript( 30 ), "³⁰" );
 		assert_eq!( superscript( -30 ), "⁻³⁰" );
+	}
+
+	#[test]
+	fn test_temp_units() {
+		assert_eq!( Temperature::from_celsius( 0.0 ), Temperature::from_kelvin( 273.15 ) );
+		assert_eq!( Temperature::from_celsius( 100.0 ), Temperature::from_kelvin( 373.15 ) );
+		assert_eq!( Temperature::from_celsius( 21.0 ), Temperature::from_kelvin( 294.15 ) );
+		assert_eq!( Temperature::from_kelvin( 0.0 ), Temperature::from_celsius( -273.15 ) );
+		assert_eq!( Temperature::from_kelvin( 100.0 ), Temperature::from_celsius( -173.15 ) );
 	}
 }

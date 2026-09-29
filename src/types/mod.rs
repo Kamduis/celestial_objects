@@ -17,7 +17,7 @@ use crate::units::{Mass, Length};
 
 pub(crate) mod properties;
 use properties::{TrabantType, Orbit};
-pub use properties::{StarColor, BodyType, Property, Network, Policy, SpectralClass, StarType, Affiliation, Atmosphere, Population, AtmosphereQuality, GasComposition, MilitaryPresence, LocalizedText};
+pub use properties::{StarColor, BodyType, Property, Network, Policy, SpectralClass, StarType, Affiliation, Temperatures, Atmosphere, Population, AtmosphereQuality, GasComposition, MilitaryPresence, LocalizedText};
 
 pub(crate) mod objects;
 use objects::{GravitationalCenter, Star, Trabant, Ring, Station};
@@ -136,13 +136,10 @@ pub trait AstronomicalObject {
 		None
 	}
 
-	/// Returns the surface temperatures of the astronomical object. The three values are in this order:
-	/// 1. Minimum temperature
-	/// 2. Mean temperature
-	/// 3. Maximum temperature
+	/// Returns the surface temperatures of the astronomical object.
 	///
 	/// Objects without a defined temperature (e.g. gravitational centers or stars) return `None`.
-	fn temperature( &self ) -> Option<&[f64; 3]>;
+	fn temperature( &self ) -> Option<&Temperatures>;
 
 	/// Returns the atmosphere of the astronomical object.
 	///
@@ -486,7 +483,7 @@ impl AstronomicalObject for CelestialBody {
 		}
 	}
 
-	fn temperature( &self ) -> Option<&[f64; 3]> {
+	fn temperature( &self ) -> Option<&Temperatures> {
 		match self {
 			Self::GravitationalCenter( x ) => x.temperature(),
 			Self::Star( x ) => x.temperature(),
@@ -1178,12 +1175,12 @@ impl CelestialSystem {
 
 	/// Returns the surface temperatures of the `index`ed body. The three values are in this order:
 	/// 1. Minimum temperature
-	/// 2. Mean temperature
+	/// 2. Medium temperature
 	/// 3. Maximum temperature
 	///
 	/// # Arguments
 	/// * `index` See [`self.name()`].
-	pub fn temperature<'a>( &'a self, index: &'a [usize] ) -> Result<Option<&'a [f64; 3]>, CelestialSystemError> {
+	pub fn temperature<'a>( &'a self, index: &'a [usize] ) -> Result<Option<&'a Temperatures>, CelestialSystemError> {
 		if index.is_empty() {
 			return Err( CelestialSystemError::IllegalIndex( format!( "{index:?}" ) ) );
 		}
