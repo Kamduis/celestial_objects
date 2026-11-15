@@ -7,6 +7,7 @@
 // Crates
 
 
+use std::fmt;
 use std::iter::Sum;
 use std::ops::{Add, Sub, Mul, Div};
 
@@ -31,6 +32,63 @@ pub enum TemperatureError {
 
 
 //=============================================================================
+// Engineering notationuse std::fmt;
+
+
+/// Represents a number that can be printed in nice engineering notation.
+struct Eng( f64 );
+
+impl Eng {
+	fn eng( &self, precision: usize ) -> String {
+		if self.0 == 0.0 {
+			return format!( "{:.*}×10⁰", precision, 0.0 );
+		}
+
+		// NaN, inf or -inf
+		if self.0.is_nan() {
+			return format!( "{}", self.0 );
+		} else if self.0.is_infinite() {
+			let sign = if self.0.is_sign_negative() { "-" } else { "" };
+			return format!( "{}∞", sign );
+		}
+
+		// Exponent rounded down to a multiple of 3
+		let mut exp = ( self.0.abs().log10().floor() as i32 ).div_euclid( 3 ) * 3;
+		let mut mantissa = self.0 / 10_f64.powi( exp );
+
+		// Rounding can push the mantissa to 1000 (e.g. 999.9996 at precision 3).
+		if format!( "{:.*}", precision, mantissa ).trim_start_matches( '-' ).starts_with( "1000" ) {
+			exp += 3;
+			mantissa /= 1000.0;
+		}
+
+		format!( "{:.*}×10{}", precision, mantissa, superscript( exp ) )
+	}
+}
+
+impl From<f64> for Eng {
+	fn from( val: f64 ) -> Self {
+		Self( val )
+	}
+}
+
+impl From<Eng> for f64 {
+	fn from( val: Eng ) -> Self {
+		val.0
+	}
+}
+
+impl fmt::Display for Eng {
+	fn fmt( &self, f: &mut fmt::Formatter ) -> fmt::Result {
+		let precision = f.precision().unwrap_or( 3 );
+		write!( f, "{}", self.eng( precision ) )
+	}
+}
+
+
+
+
+//=============================================================================
 // Exponents
 
 
@@ -38,10 +96,10 @@ pub enum TemperatureError {
 fn superscript( val: i32 ) -> String {
 	let digits_superscript = [ '⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹' ];
 
-	let mut res = if val.is_positive() {
-		String::new()
-	} else {
+	let mut res = if val.is_negative() {
 		"⁻".to_string()
+	} else {
+		"".to_string()
 	};
 	for chr in val.abs().to_string().chars() {
 		let idx = chr.to_digit( 10 ).unwrap() as usize;
@@ -228,31 +286,8 @@ impl Mass {
 	}
 
 	/// Returns a String with the mass in kg in engineering notation.
-	///
-	/// TODO: This is a very naive implementation.
 	pub fn format_kg_eng( &self ) -> String {
-		let mut num = self.0.abs();
-		let mut exp = 0;
-		while num > 1000.0 {
-			num /= 1000.0;
-			exp += 3;
-		}
-		while num < 0.001 {
-			num *= 1000.0;
-			exp -= 3;
-		}
-
-		if exp == 0 {
-			return self.0.to_string();
-		}
-
-		let sign = if self.0.is_sign_positive() {
-			""
-		} else {
-			"-"
-		};
-
-		format!( "{}{:.2}×10{}", sign, num, superscript( exp ) )
+		Eng::from( self.0 ).to_string()
 	}
 
 	/// Returns the mass in relation to the mass of Sol.
@@ -597,6 +632,22 @@ mod tests {
 		assert_eq!( superscript( 11 ), "¹¹" );
 		assert_eq!( superscript( 30 ), "³⁰" );
 		assert_eq!( superscript( -30 ), "⁻³⁰" );
+	}
+
+	#[test]
+	fn test_engineering_notation() {
+		assert_eq!( Eng::from( f64::NAN ).to_string(), "NaN".to_string() );
+		assert_eq!( Eng::from( f64::INFINITY ).to_string(), "∞".to_string() );
+		assert_eq!( Eng::from( -f64::INFINITY ).to_string(), "-∞".to_string() );
+		assert_eq!( Eng::from( 0.0 ).to_string(), "0.000×10⁰".to_string() );
+		assert_eq!( Eng::from( 1.0 ).to_string(), "1.000×10⁰".to_string() );
+		assert_eq!( Eng::from( -1.0 ).to_string(), "-1.000×10⁰".to_string() );
+		assert_eq!( Eng::from( 1.3e9 ).to_string(), "1.300×10⁹".to_string() );
+		assert_eq!( Eng::from( 12345.0 ).to_string(), "12.345×10³".to_string() );
+		assert_eq!( Eng::from( 0.00012 ).to_string(), "120.000×10⁻⁶".to_string() );
+		assert_eq!( Eng::from( 999999.9 ).to_string(), "1.000×10⁶".to_string() );
+		assert_eq!( format!( "{:.2}", Eng::from( 1.3e9 ) ), "1.30×10⁹".to_string() );
+		assert_eq!( format!( "{:.1}", Eng::from( 234567.0 ) ), "234.6×10³".to_string() );
 	}
 
 	#[test]
