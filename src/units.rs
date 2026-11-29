@@ -553,14 +553,14 @@ impl Temperature {
 	/// The interpolated temperature.
 	pub fn lerp( &self, temp_2: Self, s: f32 ) -> Result<Temperature, TemperatureError> {
 		if s == 0.0 {
-			return Ok( self.clone() );
+			return Ok( *self );
 		} else if s == 1.0 {
 			return Ok( temp_2 );
 		}
 
-		let res = s * temp_2.difference( self.clone() ) + self.0;
+		let res = s * temp_2.difference( *self ) + self.0;
 
-		Ok( Self::from_kelvin( res )? )
+		Self::from_kelvin( res )
 	}
 
 	/// Returns a LaTeX-command printing the temperature with the unit Kelvin.

@@ -1360,11 +1360,7 @@ impl CelestialSystem {
 			return Ok( false );
 		}
 
-		if self.gates_count( index )? > 0 {
-			return Ok( true );
-		}
-
-		Ok( false )
+		Ok( self.gates_count( index )? > 0 )
 	}
 
 	/// Returns the populations of this world.
