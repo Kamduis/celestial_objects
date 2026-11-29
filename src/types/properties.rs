@@ -15,12 +15,13 @@ use std::sync::LazyLock;
 
 #[cfg( feature = "i18n" )] use fluent_templates::Loader;
 use regex::Regex;
+use serde::ser::SerializeTuple;
 use serde::{Serialize, Serializer, Deserialize, Deserializer};
-use serde::de::Visitor;
+use serde::de::{SeqAccess, Visitor};
 use thiserror::Error;
 #[cfg( feature = "i18n" )] use unic_langid::LanguageIdentifier;
 
-use crate::units::Length;
+use crate::units::{Length, Temperature, TemperatureError};
 #[cfg( feature = "tex" )] use crate::traits::Latex;
 #[cfg( feature = "i18n" )] use crate::traits::Locale;
 #[cfg( all( feature = "i18n", feature = "tex" ) )] use crate::traits::LocaleLatex;
@@ -828,6 +829,161 @@ impl Locale for Property {
 }
 
 
+/// The worlds surface temperatures.
+#[derive( Clone, Copy, PartialEq, Default, Debug )]
+pub struct Temperatures {
+	minimum: Temperature,
+	medium: Temperature,
+	maximum: Temperature,
+}
+
+impl Temperatures {
+	/// Creates a new `Temperatures` from an array of numbers with the unit °C with order [ minimum, medium, maximum ].
+	///
+	/// If any temperature would be lower than 0 K, this returns an error.
+	pub fn from_celsius( arr: [f32; 3] ) -> Result<Self, TemperatureError> {
+		let res = Self {
+			minimum: Temperature::from_celsius( arr[0] )?,
+			medium: Temperature::from_celsius( arr[1] )?,
+			maximum: Temperature::from_celsius( arr[2] )?,
+		};
+
+		Ok( res )
+	}
+
+	/// Creates a new `Temperatures` from an array of numbers with the unit Kelvin with order [ minimum, medium, maximum ].
+	///
+	/// If any temperature would be lower than 0 K, this returns an error.
+	pub fn from_kelvin( arr: [f32; 3] ) -> Result<Self, TemperatureError> {
+		let res = Self {
+			minimum: Temperature::from_kelvin( arr[0] )?,
+			medium: Temperature::from_kelvin( arr[1] )?,
+			maximum: Temperature::from_kelvin( arr[2] )?,
+		};
+
+		Ok( res )
+	}
+
+	/// Returns the minimum temperature of the celestial object in °C.
+	pub fn minimum( &self ) -> Temperature {
+		self.minimum
+	}
+
+	/// Returns the medium temperature of the celestial object in °C.
+	pub fn medium( &self ) -> Temperature {
+		self.medium
+	}
+
+	/// Returns the maximum temperature of the celestial object in °C.
+	pub fn maximum( &self ) -> Temperature {
+		self.maximum
+	}
+
+	/// Returns a temperature with linear interpolation between the minimum and medium temperature if `s` is negative or linear interpolation between medium and maximum temperature if `s` is positive.
+	///
+	/// # Arguments
+	/// * `s` The point of interpolation.
+	///
+	/// # Returns
+	/// The interpolated temperature.
+	pub fn lerp( &self, s: f32 ) -> Result<Temperature, TemperatureError> {
+		let res = if s.is_sign_positive() {
+			self.medium.lerp( self.maximum, s )?
+		} else if s.is_sign_negative() {
+			self.minimum.lerp( self.medium, 1.0 + s )?
+		} else {
+			self.medium
+		};
+
+		Ok( res )
+	}
+
+	/// Returns a LaTeX-command printing the temperatures with the unit Kelvin.
+	#[cfg( feature = "tex" )]
+	pub fn to_latex_kelvin( &self ) -> String {
+		format!(
+			r"\qtyrange{{{:.0}}}{{{:.0}}}{{\kelvin}} ({})",
+			self.minimum().celsius(),
+			self.maximum().celsius(),
+			self.medium().to_latex_celsius()
+		)
+	}
+
+	/// Returns a LaTeX-command printing the temperatures with the unit °C.
+	#[cfg( feature = "tex" )]
+	pub fn to_latex_celsius( &self ) -> String {
+		format!(
+			r"\qtyrange{{{:.0}}}{{{:.0}}}{{\degreeCelsius}} ({})",
+			self.minimum().celsius(),
+			self.maximum().celsius(),
+			self.medium().to_latex_celsius()
+		)
+	}
+}
+
+/// Creates a `Temperatures` from an array of `Temperature`s with order [ minimum, medium, maximum ].
+impl From<[Temperature; 3]> for Temperatures {
+	fn from( arr: [Temperature; 3] ) -> Self {
+		Self {
+			minimum: arr[0],
+			medium: arr[1],
+			maximum: arr[2],
+		}
+	}
+}
+
+impl<'de> Deserialize<'de> for Temperatures {
+	fn deserialize<D>( deserializer: D ) -> Result<Self, D::Error>
+	where
+		D: Deserializer<'de>,
+	{
+		struct TemperaturesVisitor;
+
+		impl<'de> Visitor<'de> for TemperaturesVisitor {
+			type Value = Temperatures;
+
+			fn expecting( &self, formatter: &mut fmt::Formatter ) -> fmt::Result {
+				formatter.write_str("a sequence")
+			}
+
+			fn visit_seq<A>( self, mut seq: A ) -> Result<Self::Value, A::Error>
+			where
+				A: SeqAccess<'de>,
+			{
+				let minimum = seq.next_element()?
+					.ok_or_else( || serde::de::Error::invalid_length( 0, &self ) )?;
+				let medium = seq.next_element()?
+					.ok_or_else( || serde::de::Error::invalid_length( 1, &self ) )?;
+				let maximum = seq.next_element()?
+					.ok_or_else( || serde::de::Error::invalid_length( 2, &self ) )?;
+				Ok( Self::Value {
+					minimum: Temperature::from_celsius( minimum )
+						.map_err( serde::de::Error::custom )?,
+					medium: Temperature::from_celsius( medium )
+						.map_err( serde::de::Error::custom )?,
+					maximum: Temperature::from_celsius( maximum )
+						.map_err( serde::de::Error::custom )?,
+				} )
+			}
+		}
+
+		deserializer.deserialize_tuple( 3, TemperaturesVisitor )
+	}
+}
+
+impl Serialize for Temperatures {
+	fn serialize<S>( &self, serializer: S ) -> Result<S::Ok, S::Error>
+		where S: Serializer
+	{
+		let mut res = serializer.serialize_tuple( 3 )?;
+		res.serialize_element( &self.minimum.celsius() )?;
+		res.serialize_element( &self.medium.celsius() )?;
+		res.serialize_element( &self.maximum.celsius() )?;
+		res.end()
+	}
+}
+
+
 /// The composition of an atmosphere.
 #[derive( Serialize, Deserialize, Clone, PartialEq, Debug )]
 pub struct Atmosphere {
@@ -1263,5 +1419,55 @@ mod tests {
 		let text = LocalizedText::new( "Fallback Text" )
 			.add_language( langid!( "de-DE" ), "Ausweichtext" );
 		assert_eq!( text.to_string_locale( &langid!( "de-DE" ) ), "Ausweichtext".to_string() );
+	}
+
+	#[test]
+	fn test_temperatures() {
+		assert_eq!( Temperatures::from_celsius( [ -273.15, 0.0, 273.15 ] ).unwrap(), Temperatures::from_kelvin( [ 0.0, 273.15, 546.3 ] ).unwrap() );
+	}
+
+	#[test]
+	fn test_temperatures_lerp() {
+		assert_eq!(
+			Temperatures::from_celsius( [ -273.15, 0.0, 273.15 ] ).unwrap().lerp( 0.0 ).unwrap(),
+			Temperature::from_celsius( 0.0 ).unwrap()
+		);
+		assert_eq!(
+			Temperatures::from_celsius( [ -273.15, 0.0, 273.15 ] ).unwrap().lerp( 1.0 ).unwrap(),
+			Temperature::from_celsius( 273.15 ).unwrap()
+		);
+		assert_eq!(
+			Temperatures::from_celsius( [ -273.15, 0.0, 273.15 ] ).unwrap().lerp( -1.0 ).unwrap(),
+			Temperature::from_celsius( -273.15 ).unwrap()
+		);
+		assert_eq!(
+			Temperatures::from_celsius( [ -273.15, 0.0, 273.15 ] ).unwrap().lerp( 0.5 ).unwrap(),
+			Temperature::from_celsius( 136.575 ).unwrap()
+		);
+		assert_eq!(
+			Temperatures::from_celsius( [ -273.15, 0.0, 273.15 ] ).unwrap().lerp( -0.5 ).unwrap(),
+			Temperature::from_celsius( -136.575 ).unwrap()
+		);
+
+		assert_eq!(
+			Temperatures::from_kelvin( [ 50.0, 100.0, 1000.0 ] ).unwrap().lerp( 0.0 ).unwrap(),
+			Temperature::from_kelvin( 100.0 ).unwrap()
+		);
+		assert_eq!(
+			Temperatures::from_kelvin( [ 50.0, 100.0, 1000.0 ] ).unwrap().lerp( 1.0 ).unwrap(),
+			Temperature::from_kelvin( 1000.0 ).unwrap()
+		);
+		assert_eq!(
+			Temperatures::from_kelvin( [ 50.0, 100.0, 1000.0 ] ).unwrap().lerp( -1.0 ).unwrap(),
+			Temperature::from_kelvin( 50.0 ).unwrap()
+		);
+		assert_eq!(
+			Temperatures::from_kelvin( [ 50.0, 100.0, 1000.0 ] ).unwrap().lerp( 0.5 ).unwrap(),
+			Temperature::from_kelvin( 550.0 ).unwrap()
+		);
+		assert_eq!(
+			Temperatures::from_kelvin( [ 50.0, 100.0, 1000.0 ] ).unwrap().lerp( -0.5 ).unwrap(),
+			Temperature::from_kelvin( 75.0 ).unwrap()
+		);
 	}
 }

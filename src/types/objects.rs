@@ -14,7 +14,7 @@ use thiserror::Error;
 
 use crate::calc;
 use crate::units::{Mass, Length};
-use crate::types::Policy;
+use crate::types::{Policy, Temperatures};
 
 use super::{AstronomicalObject, Habitat, Populated};
 use super::properties::PropertiesError;
@@ -100,7 +100,7 @@ impl AstronomicalObject for GravitationalCenter {
 		Some( TimeDelta::zero() )
 	}
 
-	fn temperature( &self ) -> Option<&[f64; 3]> {
+	fn temperature( &self ) -> Option<&Temperatures> {
 		None
 	}
 
@@ -253,7 +253,7 @@ impl AstronomicalObject for Star {
 		self.rotation_period
 	}
 
-	fn temperature( &self ) -> Option<&[f64; 3]> {
+	fn temperature( &self ) -> Option<&Temperatures> {
 		None
 	}
 
@@ -298,7 +298,7 @@ pub struct Trabant {
 	pub(crate) mass: Option<f64>,
 
 	/// The min, mean and max temperature of the trabant.
-	pub(crate) temperature: [f64; 3],
+	pub(crate) temperature: Temperatures,
 
 	/// The composition of the atmosphere. Can be `None` if the world does not have an atmosphere.
 	#[serde( default )]
@@ -402,7 +402,7 @@ impl AstronomicalObject for Trabant {
 		self.rotation_period
 	}
 
-	fn temperature( &self ) -> Option<&[f64; 3]> {
+	fn temperature( &self ) -> Option<&Temperatures> {
 		Some( &self.temperature )
 	}
 
@@ -523,7 +523,7 @@ pub struct Station {
 	pub(crate) day_artificial: Option<TimeDelta>,
 
 	/// The min, mean and max temperature of the trabant.
-	pub(crate) temperature: [f64; 3],
+	pub(crate) temperature: Temperatures,
 
 	/// The composition of the atmosphere. Can be `None` if the world does not have an atmosphere.
 	#[serde( default )]
@@ -613,7 +613,7 @@ impl AstronomicalObject for Station {
 		self.day_artificial.as_ref()
 	}
 
-	fn temperature( &self ) -> Option<&[f64; 3]> {
+	fn temperature( &self ) -> Option<&Temperatures> {
 		Some( &self.temperature )
 	}
 
