@@ -12,16 +12,16 @@ tex = []
 travel = []
 
 [dependencies]
-approx = "0.5.1"
 chrono = { version = "0.4.38", features = ["serde"] }
 fluent-templates = { version = "0.15.1", optional = true }
 glam = { version = "0.34.0", features = ["serde"] }
 regex = "1.10.6"
-ron = "0.12.1"
 serde = { version = "1.0.209", features = ["derive"] }
 thiserror = "2.0.6"
 unic-langid = { version = "0.9.5", features = ["macros", "serde"], optional = true }
 
 [dev-dependencies]
+approx = "0.5.1"
+ron = "0.12.1"
 serial_test = "4.0.1"
 tempfile = "3.12.0"
