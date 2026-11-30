@@ -10,11 +10,11 @@
 use std::num::ParseFloatError;
 use std::sync::LazyLock;
 
-use chrono::TimeDelta;
 use regex::Regex;
 use serde::{Serialize, Deserialize, Serializer, Deserializer};
 use serde::de::Error as _;
 use thiserror::Error;
+use time::SignedDuration;
 
 
 
@@ -66,7 +66,7 @@ pub mod option_wrapper {
 }
 
 
-/// Serialize a `chrono::TimeDelta` to "32d 16h 54m 32.1s".
+/// Serialize a `time::SignedDuration` to "32d 16h 54m 32.1s".
 ///
 /// To be used with the `serde` annotation `with`.
 pub mod timedelta_option {
@@ -77,12 +77,12 @@ pub mod timedelta_option {
 
 	use super::*;
 
-	/// Converts a days-hours-minutes-seconds string into a `TimeDelta`.
+	/// Converts a days-hours-minutes-seconds string into a `SignedDuration`.
 	///
 	/// `dhms` must be in the format of `"DdHhMmSs"` where `D` is the days, `H` is the hours, `M` the minutes and `S` the seconds (all with optional fraction part) while `h`, `m` and `s` are literal letters. Omitted elements are assumed to be zero. `"12h13.5s"` is allowed and equal to `"0d12h0m13.5s"`.
 	///
 	/// This function returns `None` if `dhms` is malformed.
-	fn dhms_to_timedelta( dhms: &str ) -> Result<TimeDelta, SerdeError> {
+	fn dhms_to_timedelta( dhms: &str ) -> Result<SignedDuration, SerdeError> {
 		let caps = REGEX_DHMS.captures( dhms )
 			.ok_or( SerdeError::ArgumentMalformed( dhms.to_string() ) )?;
 
@@ -92,36 +92,35 @@ pub mod timedelta_option {
 		};
 
 		let days = match &caps.name( "days" ) {
-			Some( x ) => x.as_str().parse::<f32>()?,
+			Some( x ) => x.as_str().parse::<f64>()?,
 			None => 0.0,
 		};
 
 		let hours = match &caps.name( "hours" ) {
-			Some( x ) => x.as_str().parse::<f32>()?,
+			Some( x ) => x.as_str().parse::<f64>()?,
 			None => 0.0,
 		};
 
 		let minutes = match &caps.name( "minutes" ) {
-			Some( x ) => x.as_str().parse::<f32>()?,
+			Some( x ) => x.as_str().parse::<f64>()?,
 			None => 0.0,
 		};
 
 		let seconds = match &caps.name( "seconds" ) {
-			Some( x ) => x.as_str().parse::<f32>()?,
+			Some( x ) => x.as_str().parse::<f64>()?,
 			None => 0.0,
 		};
 
 		let mut secs_total = days * 86400.0 + hours * 3600.0 + minutes * 60.0 + seconds;
 		if is_neg { secs_total *= -1.0 };
 
-		let nanos = ( seconds.rem_euclid( 1.0 ) * 1e9 ) as u32;
-		let res = TimeDelta::new( secs_total as i64, nanos ).unwrap();
+		let res = SignedDuration::seconds_f64( secs_total );
 
 		Ok( res )
 	}
 
 	/// If the value is `Some(...)`, it will be serialized as if there was no `option` wrapped around it.
-	pub(crate) fn serialize<S>( value: &Option<TimeDelta>, serializer: S ) -> Result<S::Ok, S::Error>
+	pub(crate) fn serialize<S>( value: &Option<SignedDuration>, serializer: S ) -> Result<S::Ok, S::Error>
 	where
 		S: Serializer,
 	{
@@ -130,21 +129,21 @@ pub mod timedelta_option {
 
 		let mut elements = Vec::new();
 		let td_abs = td.abs();
-		if td_abs.num_days() != 0 {
-			elements.push( format!( "{}d", td_abs.num_days() ) );
+		if td_abs.whole_days() != 0 {
+			elements.push( format!( "{}d", td_abs.whole_days() ) );
 		}
 
-		let hours_seg = ( td_abs - TimeDelta::days( td_abs.num_days() ) ).num_hours();
-		let minutes_seg = ( td_abs - TimeDelta::hours( td_abs.num_hours() ) ).num_minutes();
-		let seconds_seg = ( td_abs - TimeDelta::minutes( td_abs.num_minutes() ) ).num_seconds();
+		let hours_seg = ( td_abs - SignedDuration::days( td_abs.whole_days() ) ).whole_hours();
+		let minutes_seg = ( td_abs - SignedDuration::hours( td_abs.whole_hours() ) ).whole_minutes();
+		let seconds_seg = ( td_abs - SignedDuration::minutes( td_abs.whole_minutes() ) ).whole_seconds();
 
-		let secs = seconds_seg as f64 + td_abs.subsec_nanos() as f64 / 1e9;
+		let secs = seconds_seg as f64 + td_abs.subsec_nanoseconds() as f64 / 1e9;
 
 		elements.push( format!( "{hours_seg}h {minutes_seg}m {secs}s" ) );
 
 		let mut stringified = elements.join( " " );
 
-		if td < TimeDelta::zero() {
+		if td < SignedDuration::ZERO {
 			stringified.insert( 0, '-' );
 		}
 
@@ -152,7 +151,7 @@ pub mod timedelta_option {
 	}
 
 	/// If the item is present (and must not be wrapped in `Some()`, of course), it will be deserialized as `Some(...)`.
-	pub(crate) fn deserialize<'de, D>( deserializer: D ) -> Result<Option<TimeDelta>, D::Error>
+	pub(crate) fn deserialize<'de, D>( deserializer: D ) -> Result<Option<SignedDuration>, D::Error>
 	where
 		D: Deserializer<'de>,
 	{

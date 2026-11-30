@@ -7,9 +7,9 @@
 // Crates
 
 
-use chrono::TimeDelta;
 use serde::{Serialize, Deserialize};
 use thiserror::Error;
+use time::SignedDuration;
 
 use crate::coords::EquatorialCoords;
 use crate::calc;
@@ -127,12 +127,12 @@ pub trait AstronomicalObject {
 	fn gravitation( &self ) -> Option<f64>;
 
 	/// Returns the duration of one rotation of the `AstronomicalObject`. If it's rotation is locked, this method returns `None`.
-	fn rotation_period( &self ) -> Option<TimeDelta> {
+	fn rotation_period( &self ) -> Option<SignedDuration> {
 		None
 	}
 
 	///  Returns the duration of an artificial day period. Most objects don't have such an artificial day, but stations may. This method returns `None` if there is no artificial day.
-	fn day_artificial( &self ) -> Option<&TimeDelta> {
+	fn day_artificial( &self ) -> Option<&SignedDuration> {
 		None
 	}
 
@@ -463,7 +463,7 @@ impl AstronomicalObject for CelestialBody {
 		}
 	}
 
-	fn rotation_period( &self ) -> Option<TimeDelta> {
+	fn rotation_period( &self ) -> Option<SignedDuration> {
 		match self {
 			Self::GravitationalCenter( x ) => x.rotation_period(),
 			Self::Star( x ) => x.rotation_period(),
@@ -473,7 +473,7 @@ impl AstronomicalObject for CelestialBody {
 		}
 	}
 
-	fn day_artificial( &self ) -> Option<&TimeDelta> {
+	fn day_artificial( &self ) -> Option<&SignedDuration> {
 		match self {
 			Self::GravitationalCenter( x ) => x.day_artificial(),
 			Self::Star( x ) => x.day_artificial(),
@@ -1104,21 +1104,21 @@ impl CelestialSystem {
 	/// Returns the orbital period of the indexed object around it's center.
 	///
 	/// If the object at `index` does not have an orbit center, this method returns an error.
-	pub fn orbital_period( &self, index: &[usize] ) -> Result<TimeDelta, CelestialSystemError> {
+	pub fn orbital_period( &self, index: &[usize] ) -> Result<SignedDuration, CelestialSystemError> {
 		let axis_semi_major = self.axis_semi_major( index )?;
 		let mass_center = self.mass( &self.index_of_center_of( index )? )?;
 		let mass_orbiter = self.mass( index )?;
 
 		let seconds = calc::orbital_period( axis_semi_major, mass_center, mass_orbiter );
 
-		Ok( TimeDelta::seconds( seconds as i64 ) )
+		Ok( SignedDuration::seconds_f64( seconds ) )
 	}
 
-	/// Returns the rotation period of the `index`ed object in `TimeDelta`.
+	/// Returns the rotation period of the `index`ed object in `SignedDuration`.
 	///
 	/// If the indexed object's rotation is locked to the orbiting body, this is the same as the orbital period of the indexed object. An example of a moon with locked rotation is Luna orbiting Terra.
 	/// If the object at `index` does not have an orbit center, this method returns an error.
-	pub fn rotation_period( &self, index: &[usize] ) -> Result<TimeDelta, CelestialSystemError> {
+	pub fn rotation_period( &self, index: &[usize] ) -> Result<SignedDuration, CelestialSystemError> {
 		if index.is_empty() {
 			return Err( CelestialSystemError::IllegalIndex( format!( "{index:?}" ) ) );
 		}
@@ -1133,18 +1133,15 @@ impl CelestialSystem {
 		Ok( res )
 	}
 
-	/// Returns the duration of the local day (solar day) of the indexed object in `TimeDelta`.
+	/// Returns the duration of the local day (solar day) of the indexed object in `SignedDuration`.
 	///
 	/// If the object at `index` is a world orbiting it's center (which is a star) with a locked rotation, this method returns `None`, since it has effectively a day of infinite length.
 	/// If the object at `index` does not have an orbit center, this method returns an error.
-	pub fn day_solar( &self, index: &[usize] ) -> Result<Option<TimeDelta>, CelestialSystemError> {
+	pub fn day_solar( &self, index: &[usize] ) -> Result<Option<SignedDuration>, CelestialSystemError> {
 		let orbital_period = self.orbital_period( index )?;
 		let sideral_day = self.rotation_period( index )?;
 
-		let orbital_period_float = orbital_period.num_seconds() as f64 + ( orbital_period.subsec_nanos() as f64 / 1e9 );
-		let sideral_day_float = sideral_day.num_seconds() as f64 + ( sideral_day.subsec_nanos() as f64 / 1e9 );
-
-		if orbital_period_float == sideral_day_float {
+		if orbital_period == sideral_day {
 			// Planets with a locked rotation around the sun have a solar day of infinite duration.
 			let idx_cent = self.index_of_center_of( index )?;
 			if let BodyType::Star = self.body_type( &idx_cent )? {
@@ -1154,16 +1151,17 @@ impl CelestialSystem {
 			}
 		}
 
-		let res = ( orbital_period_float * sideral_day_float ) / ( orbital_period_float - sideral_day_float );
+		// let res = ( orbital_period_float * sideral_day_float ) / ( orbital_period_float - sideral_day_float );
+		let res = ( orbital_period.as_seconds_f64() * sideral_day.as_seconds_f64() ) / ( orbital_period.as_seconds_f64() - sideral_day.as_seconds_f64() );
 
-		Ok( Some(  TimeDelta::seconds( res as i64 ) ) )
+		Ok( Some(  SignedDuration::seconds_f64( res ) ) )
 	}
 
-	/// Returns the duration of the local day of the indexed object in `TimeDelta`. This is identical to `day_solor()` most of the times, but some worlds may have an artificial day that differs from `day_solor()`.
+	/// Returns the duration of the local day of the indexed object in `SignedDuration`. This is identical to `day_solor()` most of the times, but some worlds may have an artificial day that differs from `day_solor()`.
 	///
 	/// If the object at `index` is a world orbiting it's center (which is a star) with a locked rotation, this method returns `None`, since it has effectively a day of infinite length.
 	/// If the object at `index` does not have an orbit center, this method returns an error.
-	pub fn day( &self, index: &[usize] ) -> Result<Option<TimeDelta>, CelestialSystemError> {
+	pub fn day( &self, index: &[usize] ) -> Result<Option<SignedDuration>, CelestialSystemError> {
 		let body = satellite_getter( &self.body, index )?;
 
 		if let Some( day ) = body.day_artificial() {
@@ -2062,23 +2060,23 @@ mod tests {
 		let sol = &systems[0];
 
 		assert!( sol.rotation_period( &[] ).is_err() );  // <- The system itself
-		assert_eq!( sol.rotation_period( &[0] ).unwrap(), TimeDelta::seconds( 2192832 ) );  // <- The singular star
-		assert_eq!( sol.rotation_period( &[1] ).unwrap(), TimeDelta::seconds( 5067360 ) );  // <- The first planet
-		assert_eq!( sol.rotation_period( &[2] ).unwrap(), TimeDelta::seconds( -20997360 ) );  // <- The second planet
-		assert_eq!( sol.rotation_period( &[3] ).unwrap(), TimeDelta::seconds( 86164 ) );  // <- The third planet
-		assert_eq!( sol.rotation_period( &[3,0] ).unwrap(), TimeDelta::seconds( 86164 ) );  // <- The third planet
-		assert_eq!( sol.rotation_period( &[3,1] ).unwrap(), TimeDelta::seconds( 2357955 ) );  // <- The first moon of the third planet
+		assert_eq!( sol.rotation_period( &[0] ).unwrap(), SignedDuration::seconds( 2192832 ) );  // <- The singular star
+		assert_eq!( sol.rotation_period( &[1] ).unwrap(), SignedDuration::seconds( 5067360 ) );  // <- The first planet
+		assert_eq!( sol.rotation_period( &[2] ).unwrap(), SignedDuration::seconds( -20997360 ) );  // <- The second planet
+		assert_eq!( sol.rotation_period( &[3] ).unwrap(), SignedDuration::seconds( 86164 ) );  // <- The third planet
+		assert_eq!( sol.rotation_period( &[3,0] ).unwrap(), SignedDuration::seconds( 86164 ) );  // <- The third planet
+		assert_eq!( sol.rotation_period( &[3,1] ).unwrap(), SignedDuration::new( 2357955, 655314208 ) );  // <- The first moon of the third planet
 
 		let centauri = &systems[1];
 
 		assert!( centauri.rotation_period( &[] ).is_err() );  // <- The system itself
-		assert_eq!( centauri.rotation_period( &[0] ).unwrap(), TimeDelta::zero() );  // <- Gravitational center of the trinary star system.
-		assert_eq!( centauri.rotation_period( &[1] ).unwrap(), TimeDelta::seconds( 1900800 ) );  // The first star
-		assert_eq!( centauri.rotation_period( &[2] ).unwrap(), TimeDelta::seconds( 3542400 ) );  // The second star
-		assert_eq!( centauri.rotation_period( &[3] ).unwrap(), TimeDelta::seconds( 7776000 ) );  // The third star
-		assert_eq!( centauri.rotation_period( &[1,0] ).unwrap(), TimeDelta::seconds( 1900800 ) );  // The first star
-		assert_eq!( centauri.rotation_period( &[1,1] ).unwrap(), TimeDelta::seconds( 65220 ) );  // The first planet of the first star
-		assert_eq!( centauri.rotation_period( &[2,1] ).unwrap(), TimeDelta::seconds( 110520 ) );  // The first planet of the second star
+		assert_eq!( centauri.rotation_period( &[0] ).unwrap(), SignedDuration::ZERO );  // <- Gravitational center of the trinary star system.
+		assert_eq!( centauri.rotation_period( &[1] ).unwrap(), SignedDuration::seconds( 1900800 ) );  // The first star
+		assert_eq!( centauri.rotation_period( &[2] ).unwrap(), SignedDuration::seconds( 3542400 ) );  // The second star
+		assert_eq!( centauri.rotation_period( &[3] ).unwrap(), SignedDuration::seconds( 7776000 ) );  // The third star
+		assert_eq!( centauri.rotation_period( &[1,0] ).unwrap(), SignedDuration::seconds( 1900800 ) );  // The first star
+		assert_eq!( centauri.rotation_period( &[1,1] ).unwrap(), SignedDuration::seconds( 65220 ) );  // The first planet of the first star
+		assert_eq!( centauri.rotation_period( &[2,1] ).unwrap(), SignedDuration::seconds( 110520 ) );  // The first planet of the second star
 	}
 
 	#[test]
@@ -2089,10 +2087,10 @@ mod tests {
 
 		assert!( sol.day_solar( &[] ).is_err() );  // <- The system itself
 		assert!( sol.day_solar( &[0] ).is_err() );  // <- The singular star (is not orbiting anything, so has no "day")
-		assert_eq!( sol.day_solar( &[1] ).unwrap().unwrap(), TimeDelta::seconds( 15205216 ) );  // <- The first planet
-		assert_eq!( sol.day_solar( &[2] ).unwrap().unwrap(), TimeDelta::seconds( -10087183 ) );  // <- The second planet
-		assert_eq!( sol.day_solar( &[3] ).unwrap().unwrap(), TimeDelta::seconds( 86399 ) );  // <- The third planet
-		assert_eq!( sol.day_solar( &[3,0] ).unwrap().unwrap(), TimeDelta::seconds( 86399 ) );  // <- The third planet
-		assert_eq!( sol.day_solar( &[3,1] ).unwrap().unwrap(), TimeDelta::seconds( 86399 ) );  // <- The first moon of the third planet
+		assert_eq!( sol.day_solar( &[1] ).unwrap().unwrap(), SignedDuration::new( 15205216, 906941036 ) );  // <- The first planet
+		assert_eq!( sol.day_solar( &[2] ).unwrap().unwrap(), SignedDuration::new( -10087183, -665507896 ) );  // <- The second planet
+		assert_eq!( sol.day_solar( &[3] ).unwrap().unwrap(), SignedDuration::new( 86399, 908135405 ) );  // <- The third planet
+		assert_eq!( sol.day_solar( &[3,0] ).unwrap().unwrap(), SignedDuration::new( 86399, 908135405 ) );  // <- The third planet
+		assert_eq!( sol.day_solar( &[3,1] ).unwrap().unwrap(), SignedDuration::new( 86399, 908135405 ) );  // <- The first moon of the third planet
 	}
 }

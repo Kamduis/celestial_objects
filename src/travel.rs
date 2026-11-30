@@ -10,8 +10,8 @@
 use std::str::FromStr;
 
 #[cfg( feature = "i18n" )] use fluent_templates::Loader;
-use chrono::TimeDelta;
 use thiserror::Error;
+use time::SignedDuration;
 #[cfg( feature = "i18n" )] use unic_langid::LanguageIdentifier;
 
 #[cfg( feature = "i18n" )] use crate::LOCALES;
@@ -123,7 +123,7 @@ impl SpaceTravel {
 	/// Returns the total duration of the space travel.
 	///
 	/// The duration of the space travel depends on the maneuver performed. A `SpaceTravelManeuver::Rendevouz` means, that the spacecraft is accelerating towards the target for half the distance, and then decelerating at the same rate for the other half. Under a `SpaceTravelManeuver::Intercept` the spacecraft will accelerate for the full distance (or until the speed limit is reached.
-	pub fn duration( &self ) -> TimeDelta {
+	pub fn duration( &self ) -> SignedDuration {
 		let accel_si = self.acceleration.as_f64();
 
 		let dur_seconds = match self.maneuver {
@@ -145,9 +145,7 @@ impl SpaceTravel {
 			},
 		};
 
-		let nanos = ( dur_seconds.rem_euclid( 1.0 ) * 1e9 ) as u32;
-
-		TimeDelta::new( dur_seconds as i64, nanos ).unwrap()
+		SignedDuration::seconds_f64( dur_seconds )
 	}
 
 	/// Returns the maximum speed reached during the space travel (relative to the starting speed) as m/s.

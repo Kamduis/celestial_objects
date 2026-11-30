@@ -12,12 +12,12 @@ tex = []
 travel = []
 
 [dependencies]
-chrono = { version = "0.4.38", features = ["serde"] }
 fluent-templates = { version = "0.15.1", optional = true }
 glam = { version = "0.34.0", features = ["serde"] }
 regex = "1.10.6"
 serde = { version = "1.0.209", features = ["derive"] }
 thiserror = "2.0.6"
+time = "0.3.55"
 unic-langid = { version = "0.9.5", features = ["macros", "serde"], optional = true }
 
 [dev-dependencies]

@@ -7,7 +7,7 @@
 // Crates
 
 
-use chrono::TimeDelta;
+use time::SignedDuration;
 use glam::Vec3;
 use serde::{Serialize, Deserialize};
 use thiserror::Error;
@@ -96,8 +96,8 @@ impl AstronomicalObject for GravitationalCenter {
 
 	/// Always returns a rotation period of 0.0. `None` is considered to be bound rotation.
 	/// TODO: Return an enum that reflects valid, invalid and bound rotation.
-	fn rotation_period( &self ) -> Option<TimeDelta> {
-		Some( TimeDelta::zero() )
+	fn rotation_period( &self ) -> Option<SignedDuration> {
+		Some( SignedDuration::ZERO )
 	}
 
 	fn temperature( &self ) -> Option<&Temperatures> {
@@ -148,7 +148,7 @@ pub struct Star {
 	#[serde( default )]
 	#[serde( skip_serializing_if = "Option::is_none" )]
 	#[serde( with = "crate::serde_helpers::timedelta_option" )]
-	pub(crate) rotation_period: Option<TimeDelta>,
+	pub(crate) rotation_period: Option<SignedDuration>,
 
 	/// Special properties of the star.
 	#[serde( default )]
@@ -190,7 +190,7 @@ impl Star {
 	}
 
 	/// Returns a `Star` from `self` with the `rotation_period`.
-	pub fn with_rotation_period( mut self, rotation_period: TimeDelta ) -> Self {
+	pub fn with_rotation_period( mut self, rotation_period: SignedDuration ) -> Self {
 		self.rotation_period = Some( rotation_period );
 		self
 	}
@@ -249,7 +249,7 @@ impl AstronomicalObject for Star {
 		None
 	}
 
-	fn rotation_period( &self ) -> Option<TimeDelta> {
+	fn rotation_period( &self ) -> Option<SignedDuration> {
 		self.rotation_period
 	}
 
@@ -311,7 +311,7 @@ pub struct Trabant {
 	#[serde( default )]
 	#[serde( skip_serializing_if = "Option::is_none" )]
 	#[serde( with = "crate::serde_helpers::timedelta_option" )]
-	pub(crate) rotation_period: Option<TimeDelta>,
+	pub(crate) rotation_period: Option<SignedDuration>,
 
 	/// The typical tech level of this world. Can be `None` for uninhabitated worlds.
 	#[serde( default )]
@@ -398,7 +398,7 @@ impl AstronomicalObject for Trabant {
 
 	/// The rotation period (sidereal time). This is the time duration it takes for the body to make a full rotation. This is different from the "day" duration, which may be a little bit longer. Since when the body performed a full rotation it moved along it's orbit and is therefore not facing the same angle to it's sun.
 	/// If this is `None`, this means the body's representation is gravitational bound around the object it orbits.
-	fn rotation_period( &self ) -> Option<TimeDelta> {
+	fn rotation_period( &self ) -> Option<SignedDuration> {
 		self.rotation_period
 	}
 
@@ -520,7 +520,7 @@ pub struct Station {
 	#[serde( default )]
 	#[serde( skip_serializing_if = "Option::is_none" )]
 	#[serde( with = "crate::serde_helpers::timedelta_option" )]
-	pub(crate) day_artificial: Option<TimeDelta>,
+	pub(crate) day_artificial: Option<SignedDuration>,
 
 	/// The min, mean and max temperature of the trabant.
 	pub(crate) temperature: Temperatures,
@@ -609,7 +609,7 @@ impl AstronomicalObject for Station {
 		Some( self.gravity )
 	}
 
-	fn day_artificial( &self ) -> Option<&TimeDelta> {
+	fn day_artificial( &self ) -> Option<&SignedDuration> {
 		self.day_artificial.as_ref()
 	}
 

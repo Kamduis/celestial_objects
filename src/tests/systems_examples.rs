@@ -7,8 +7,8 @@
 // Crates
 
 
-use chrono::TimeDelta;
 use glam::Vec3;
+use time::SignedDuration;
 #[cfg( feature = "i18n" )] use unic_langid::langid;
 
 use crate::CelestialSystem;
@@ -35,7 +35,7 @@ pub(crate) fn systems_example() -> Vec<CelestialSystem> {
 			&EquatorialCoords::try_from_hms_dms_ly( "0h 0m 0s", "0° 0m 0s", 0.0 ).unwrap(),
 			CelestialBody::Star(
 				Star::new( 1.0, 1.0, 1.0, "G2" ).unwrap()
-					.with_rotation_period( TimeDelta::days( 25 ) + TimeDelta::hours( 9 ) + TimeDelta::minutes( 7 ) + TimeDelta::seconds( 12 ) )
+					.with_rotation_period( SignedDuration::days( 25 ) + SignedDuration::hours( 9 ) + SignedDuration::minutes( 7 ) + SignedDuration::seconds( 12 ) )
 			)
 				.with_satellites( vec![
 					Orbit {
@@ -47,7 +47,7 @@ pub(crate) fn systems_example() -> Vec<CelestialSystem> {
 							radius: 0.3829,
 							gravity: 0.38,
 							mass: None,
-							rotation_period: Some( TimeDelta::days( 58 ) + TimeDelta::hours( 15 ) + TimeDelta::minutes( 36 ) ),
+							rotation_period: Some( SignedDuration::days( 58 ) + SignedDuration::hours( 15 ) + SignedDuration::minutes( 36 ) ),
 							temperature: Temperatures::from_celsius( [ -173.0, 167.0, 427.0 ] ).unwrap(),
 							atmosphere: None,
 							techlevel: None,
@@ -70,7 +70,7 @@ pub(crate) fn systems_example() -> Vec<CelestialSystem> {
 							radius: 0.9499,
 							gravity: 0.904,
 							mass: None,
-							rotation_period: Some( ( TimeDelta::days( 243 ) + TimeDelta::minutes( 36 ) ) * -1 ),
+							rotation_period: Some( ( SignedDuration::days( 243 ) + SignedDuration::minutes( 36 ) ) * -1 ),
 							temperature: Temperatures::from_celsius( [ 437.0, 464.0, 497.0 ] ).unwrap(),
 							atmosphere: Some( Atmosphere {
 								pressure: 92.0,
@@ -102,7 +102,7 @@ pub(crate) fn systems_example() -> Vec<CelestialSystem> {
 							radius: 1.0,
 							gravity: 1.0,
 							mass: None,
-							rotation_period: Some( TimeDelta::hours( 23 ) + TimeDelta::minutes( 56 ) + TimeDelta::seconds( 4 ) ),
+							rotation_period: Some( SignedDuration::hours( 23 ) + SignedDuration::minutes( 56 ) + SignedDuration::seconds( 4 ) ),
 							temperature: Temperatures::from_celsius( [ -89.0, 15.0, 58.0 ] ).unwrap(),
 							atmosphere: Some( Atmosphere {
 								pressure: 1.01,
@@ -156,7 +156,7 @@ pub(crate) fn systems_example() -> Vec<CelestialSystem> {
 										mass: 4180e3,
 										size: Vec3::new( 200.0, 200.0, 6e3 ),
 										gravity: 1.0,
-										day_artificial: Some( TimeDelta::hours( 24 ) ),
+										day_artificial: Some( SignedDuration::hours( 24 ) ),
 										temperature: Temperatures::from_celsius( [ 15.0, 21.0, 27.0 ] ).unwrap(),
 										atmosphere: Some( Atmosphere {
 											pressure: 1.0,
@@ -190,7 +190,7 @@ pub(crate) fn systems_example() -> Vec<CelestialSystem> {
 							radius: 0.533,
 							gravity: 0.3794,
 							mass: None,
-							rotation_period: Some( TimeDelta::hours( 24 ) + TimeDelta::minutes( 37 ) + TimeDelta::seconds( 22 ) ),
+							rotation_period: Some( SignedDuration::hours( 24 ) + SignedDuration::minutes( 37 ) + SignedDuration::seconds( 22 ) ),
 							temperature: Temperatures::from_celsius( [ -110.0, 8.0, 35.0 ] ).unwrap(),
 							atmosphere: Some( Atmosphere {
 								pressure: 6.36e-3,
@@ -270,7 +270,7 @@ pub(crate) fn systems_example() -> Vec<CelestialSystem> {
 							radius: 9.449,
 							gravity: 1.065,
 							mass: None,
-							rotation_period: Some( TimeDelta::hours( 10 ) + TimeDelta::minutes( 33 ) ),
+							rotation_period: Some( SignedDuration::hours( 10 ) + SignedDuration::minutes( 33 ) ),
 							temperature: Temperatures::from_celsius( [ -185.0, -152.0, -120.0 ] ).unwrap(),
 							atmosphere: Some( Atmosphere {
 								pressure: 1.4,
@@ -313,7 +313,7 @@ pub(crate) fn systems_example() -> Vec<CelestialSystem> {
 							radius: 3.829,
 							gravity: 1.137,
 							mass: None,
-							rotation_period: Some( TimeDelta::hours( 15 ) + TimeDelta::minutes( 57 ) + TimeDelta::seconds( 59 ) ),
+							rotation_period: Some( SignedDuration::hours( 15 ) + SignedDuration::minutes( 57 ) + SignedDuration::seconds( 59 ) ),
 							temperature: Temperatures::from_celsius( [ -218.0, -209.0, -201.0 ] ).unwrap(),
 							atmosphere: Some( Atmosphere {
 								pressure: 1.0,
@@ -376,7 +376,7 @@ pub(crate) fn systems_example() -> Vec<CelestialSystem> {
 						axis_semi_major: 17.493,
 						eccentricity: 0.51947,
 						body: CelestialBody::Star( Star::new( 1.0788, 1.2175, 1.5059, "G2" ).unwrap()
-							.with_rotation_period( TimeDelta::days( 22 ) )
+							.with_rotation_period( SignedDuration::days( 22 ) )
 						)
 							.with_satellites( vec![
 								Orbit {
@@ -388,7 +388,7 @@ pub(crate) fn systems_example() -> Vec<CelestialSystem> {
 										radius: 1.1,
 										gravity: 1.05,
 										mass: None,
-										rotation_period: Some( TimeDelta::hours( 18 ) + TimeDelta::minutes( 7 ) ),
+										rotation_period: Some( SignedDuration::hours( 18 ) + SignedDuration::minutes( 7 ) ),
 										temperature: Temperatures::from_celsius( [ -7.0, 12.0, 89.0 ] ).unwrap(),
 										atmosphere: Some( Atmosphere {
 											pressure: 1.2,
@@ -417,7 +417,7 @@ pub(crate) fn systems_example() -> Vec<CelestialSystem> {
 						axis_semi_major: 17.493,
 						eccentricity: 0.51947,
 						body: CelestialBody::Star( Star::new( 0.9092, 0.8591, 0.4981, "K4" ).unwrap()
-							.with_rotation_period( TimeDelta::days( 41 ) )
+							.with_rotation_period( SignedDuration::days( 41 ) )
 						)
 							.with_satellites( vec![
 								Orbit {
@@ -429,7 +429,7 @@ pub(crate) fn systems_example() -> Vec<CelestialSystem> {
 										radius: 0.9,
 										gravity: 1.1,
 										mass: None,
-										rotation_period: Some( TimeDelta::hours( 30 ) + TimeDelta::minutes( 42 ) ),
+										rotation_period: Some( SignedDuration::hours( 30 ) + SignedDuration::minutes( 42 ) ),
 										temperature: Temperatures::from_celsius( [ -120.0, 5.0, 127.0 ] ).unwrap(),
 										atmosphere: Some( Atmosphere {
 											pressure: 0.36,
@@ -458,7 +458,7 @@ pub(crate) fn systems_example() -> Vec<CelestialSystem> {
 						axis_semi_major: 8700.0,
 						eccentricity: 0.50,
 						body: CelestialBody::Star( Star::new( 0.1221, 0.1542, 0.001567, "M5.5" ).unwrap()
-							.with_rotation_period( TimeDelta::days( 90 ) )
+							.with_rotation_period( SignedDuration::days( 90 ) )
 							.with_name( "Proxima" ),
 						),
 					},
@@ -487,7 +487,7 @@ pub(crate) fn systems_example_l10n() -> Vec<CelestialSystem> {
 						axis_semi_major: 17.493,
 						eccentricity: 0.51947,
 						body: CelestialBody::Star( Star::new( 1.0788, 1.2175, 1.5059, "G2" ).unwrap()
-							.with_rotation_period( TimeDelta::days( 22 ) )
+							.with_rotation_period( SignedDuration::days( 22 ) )
 						)
 							.with_satellites( vec![
 								Orbit {
@@ -499,7 +499,7 @@ pub(crate) fn systems_example_l10n() -> Vec<CelestialSystem> {
 										radius: 1.1,
 										gravity: 1.05,
 										mass: None,
-										rotation_period: Some( TimeDelta::hours( 18 ) + TimeDelta::minutes( 7 ) ),
+										rotation_period: Some( SignedDuration::hours( 18 ) + SignedDuration::minutes( 7 ) ),
 										temperature: Temperatures::from_celsius( [ -7.0, 12.0, 89.0 ] ).unwrap(),
 										atmosphere: Some( Atmosphere {
 											pressure: 1.2,
@@ -528,7 +528,7 @@ pub(crate) fn systems_example_l10n() -> Vec<CelestialSystem> {
 						axis_semi_major: 17.493,
 						eccentricity: 0.51947,
 						body: CelestialBody::Star( Star::new( 0.9092, 0.8591, 0.4981, "K4" ).unwrap()
-							.with_rotation_period( TimeDelta::days( 41 ) )
+							.with_rotation_period( SignedDuration::days( 41 ) )
 						)
 							.with_satellites( vec![
 								Orbit {
@@ -540,7 +540,7 @@ pub(crate) fn systems_example_l10n() -> Vec<CelestialSystem> {
 										radius: 0.9,
 										gravity: 1.1,
 										mass: None,
-										rotation_period: Some( TimeDelta::hours( 30 ) + TimeDelta::minutes( 42 ) ),
+										rotation_period: Some( SignedDuration::hours( 30 ) + SignedDuration::minutes( 42 ) ),
 										temperature: Temperatures::from_celsius( [ -120.0, 5.0, 127.0 ] ).unwrap(),
 										atmosphere: Some( Atmosphere {
 											pressure: 0.36,
@@ -569,7 +569,7 @@ pub(crate) fn systems_example_l10n() -> Vec<CelestialSystem> {
 						axis_semi_major: 8700.0,
 						eccentricity: 0.50,
 						body: CelestialBody::Star( Star::new( 0.1221, 0.1542, 0.001567, "M5.5" ).unwrap()
-							.with_rotation_period( TimeDelta::days( 90 ) )
+							.with_rotation_period( SignedDuration::days( 90 ) )
 							.with_name( "Proxima" ),
 						),
 					},
